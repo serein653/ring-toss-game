@@ -1,0 +1,1009 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎁 套圈圈游戏 - 套中就是你的礼物！</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: none;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #gameHeader {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 10px 20px;
+            text-align: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            z-index: 100;
+        }
+
+        #gameHeader h1 {
+            font-size: 24px;
+            color: #764ba2;
+            margin-bottom: 5px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        #stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            flex-wrap: wrap;
+        }
+
+        #gameContainer {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 50%, #90EE90 50%, #228B22 100%);
+        }
+
+        #canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+        }
+
+        .btn {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(238, 90, 90, 0.4);
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(238, 90, 90, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        #message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px 50px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 200;
+            animation: popIn 0.5s ease;
+        }
+
+        @keyframes popIn {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+        }
+
+        #message h2 {
+            color: #764ba2;
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        #message p {
+            color: #666;
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        #prizeList {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 25px;
+            border-radius: 15px;
+            max-width: 90%;
+            overflow-x: auto;
+            white-space: nowrap;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            z-index: 50;
+        }
+
+        #prizeList h3 {
+            color: #764ba2;
+            margin-bottom: 10px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .prize-item {
+            display: inline-block;
+            font-size: 30px;
+            margin: 0 5px;
+            animation: bounce 1s infinite;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .prize-item:hover {
+            transform: scale(1.3);
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        #aimLine {
+            position: absolute;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            animation: particleFloat 1s ease-out forwards;
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translate(0, 0) scale(1); opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+        }
+
+        #tutorial {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 300;
+        }
+
+        #tutorial h2 {
+            margin-bottom: 20px;
+            color: #FFD700;
+        }
+
+        #tutorial p {
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 600px) {
+            #gameHeader h1 { font-size: 18px; }
+            #stats { font-size: 14px; gap: 15px; }
+            .btn { padding: 10px 16px; font-size: 14px; }
+            .prize-item { font-size: 24px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameHeader">
+        <h1>🎁 套圈圈游戏 - 套中就是你的礼物！</h1>
+        <div id="stats">
+            <span>🎯 得分: <span id="score">0</span></span>
+            <span>🎪 剩余圈数: <span id="rings">10</span></span>
+            <span>🏆 最高连中: <span id="combo">0</span></span>
+        </div>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="canvas"></canvas>
+        
+        <div id="ui">
+            <button class="btn" id="resetBtn">🔄 重新开始</button>
+            <button class="btn" id="pauseBtn">⏸️ 暂停</button>
+        </div>
+
+        <div id="message">
+            <h2 id="msgTitle">游戏结束！</h2>
+            <p id="msgText">最终得分: 0</p>
+            <button class="btn" id="restartBtn">再玩一次</button>
+        </div>
+
+        <div id="prizeList">
+            <h3>🎁 奖品图鉴 (点击预览)</h3>
+            <div id="prizes"></div>
+        </div>
+
+        <div id="tutorial">
+            <h2>🎮 游戏说明</h2>
+            <p>1️⃣ 拖动鼠标/手指调整力度和角度</p>
+            <p>2️⃣ 松开即可投掷圈圈</p>
+            <p>3️⃣ 套中礼物得分，连续套中奖励翻倍！</p>
+            <p>4️⃣ 注意风向和风速的影响</p>
+            <br>
+            <button class="btn" id="startBtn">开始游戏！</button>
+        </div>
+    </div>
+
+    <script>
+        // 游戏配置
+        const CONFIG = {
+            GRAVITY: 0.5,
+            AIR_RESISTANCE: 0.995,
+            BOUNCE_DAMPING: 0.7,
+            WIND_CHANGE_INTERVAL: 300,
+            MAX_POWER: 25,
+            MIN_POWER: 5,
+            RING_RADIUS: 25,
+            TARGET_RADIUS: 35
+        };
+
+        // 奖品数据（使用你提供的emoji）
+        const PRIZES = [
+            { emoji: '💄', name: '口红', points: 100, weight: 1 },
+            { emoji: '👠', name: '高跟鞋', points: 150, weight: 0.8 },
+            { emoji: '👢', name: '靴子', points: 120, weight: 0.9 },
+            { emoji: '👞', name: '皮鞋', points: 80, weight: 1.2 },
+            { emoji: '👟', name: '运动鞋', points: 90, weight: 1.1 },
+            { emoji: '👒', name: '帽子', points: 70, weight: 1.3 },
+            { emoji: '🧦', name: '袜子', points: 50, weight: 1.5 },
+            { emoji: '🧢', name: '棒球帽', points: 85, weight: 1.1 },
+            { emoji: '🧥', name: '外套', points: 200, weight: 0.6 },
+            { emoji: '🎩', name: '礼帽', points: 130, weight: 0.9 },
+            { emoji: '🎓', name: '毕业帽', points: 180, weight: 0.7 },
+            { emoji: '⛑', name: '安全帽', points: 110, weight: 1 },
+            { emoji: '🎒', name: '背包', points: 140, weight: 0.8 },
+            { emoji: '👝', name: '手包', points: 160, weight: 0.7 },
+            { emoji: '👛', name: '钱包', points: 170, weight: 0.7 },
+            { emoji: '💼', name: '公文包', points: 190, weight: 0.6 },
+            { emoji: '👓', name: '眼镜', points: 60, weight: 1.4 },
+            { emoji: '🕶', name: '墨镜', points: 100, weight: 1 },
+            { emoji: '💍', name: '戒指', points: 300, weight: 0.3 },
+            { emoji: '🌂', name: '雨伞', points: 90, weight: 1.1 },
+            { emoji: '🐶', name: '小狗', points: 250, weight: 0.5 },
+            { emoji: '🐱', name: '小猫', points: 250, weight: 0.5 },
+            { emoji: '🐭', name: '老鼠', points: 80, weight: 1.2 },
+            { emoji: '🐹', name: '仓鼠', points: 120, weight: 0.9 },
+            { emoji: '🐰', name: '兔子', points: 200, weight: 0.6 },
+            { emoji: '🦊', name: '狐狸', points: 220, weight: 0.5 },
+            { emoji: '🐻', name: '熊', points: 230, weight: 0.5 },
+            { emoji: '🐼', name: '熊猫', points: 280, weight: 0.4 },
+            { emoji: '🐨', name: '考拉', points: 240, weight: 0.5 },
+            { emoji: '🐯', name: '老虎', points: 350, weight: 0.3 },
+            { emoji: '🦁', name: '狮子', points: 350, weight: 0.3 },
+            { emoji: '🐮', name: '牛', points: 180, weight: 0.7 },
+            { emoji: '🐷', name: '猪', points: 160, weight: 0.8 },
+            { emoji: '🐽', name: '猪鼻子', points: 70, weight: 1.3 },
+            { emoji: '🐸', name: '青蛙', points: 110, weight: 1 },
+            { emoji: '🐙', name: '章鱼', points: 190, weight: 0.6 },
+            { emoji: '🐵', name: '猴子', points: 210, weight: 0.6 },
+            { emoji: '🐔', name: '鸡', points: 100, weight: 1 },
+            { emoji: '🐧', name: '企鹅', points: 170, weight: 0.7 },
+            { emoji: '🐦', name: '鸟', points: 90, weight: 1.1 },
+            { emoji: '❤️', name: '爱心', points: 500, weight: 0.1 },
+            { emoji: '🐤', name: '小鸡', points: 95, weight: 1.1 },
+            { emoji: '🐣', name: '破壳小鸡', points: 105, weight: 1 },
+            { emoji: '🐥', name: '站立小鸡', points: 100, weight: 1 },
+            { emoji: '🦆', name: '鸭子', points: 130, weight: 0.9 },
+            { emoji: '🍖', name: '肉', points: 140, weight: 0.8 },
+            { emoji: '🦇', name: '蝙蝠', points: 150, weight: 0.8 },
+            { emoji: '🐺', name: '狼', points: 320, weight: 0.4 },
+            { emoji: '🐝', name: '蜜蜂', points: 110, weight: 1 },
+            { emoji: '🐳', name: '鲸鱼', points: 400, weight: 0.2 },
+            { emoji: '🐋', name: '蓝鲸', points: 420, weight: 0.2 },
+            { emoji: '🐊', name: '鳄鱼', points: 290, weight: 0.4 },
+            { emoji: '🐬', name: '海豚', points: 310, weight: 0.3 },
+            { emoji: '🐡', name: '河豚', points: 180, weight: 0.7 },
+            { emoji: '🐟', name: '鱼', points: 120, weight: 0.9 },
+            { emoji: '🐠', name: '热带鱼', points: 140, weight: 0.8 },
+            { emoji: '🦐', name: '虾', points: 100, weight: 1 },
+            { emoji: '🐏', name: '公羊', points: 200, weight: 0.6 },
+            { emoji: '🐄', name: '奶牛', points: 190, weight: 0.7 },
+            { emoji: '🦌', name: '鹿', points: 260, weight: 0.5 }
+        ];
+
+        class Ring {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.vx = 0;
+                this.vy = 0;
+                this.radius = CONFIG.RING_RADIUS;
+                this.rotation = 0;
+                this.vr = 0;
+                this.isFlying = false;
+                this.isLanded = false;
+                this.trail = [];
+            }
+
+            update(wind) {
+                if (!this.isFlying || this.isLanded) return;
+
+                // 物理计算
+                this.vy += CONFIG.GRAVITY;
+                this.vx += wind * 0.1;
+                this.vx *= CONFIG.AIR_RESISTANCE;
+                this.vy *= CONFIG.AIR_RESISTANCE;
+                
+                this.x += this.vx;
+                this.y += this.vy;
+                this.rotation += this.vr;
+
+                // 轨迹记录
+                this.trail.push({x: this.x, y: this.y});
+                if (this.trail.length > 20) this.trail.shift();
+
+                // 地面碰撞
+                if (this.y + this.radius > canvas.height - 50) {
+                    this.y = canvas.height - 50 - this.radius;
+                    this.vy *= -CONFIG.BOUNCE_DAMPING;
+                    this.vx *= 0.8;
+                    this.vr *= 0.8;
+                    
+                    if (Math.abs(this.vy) < 1 && Math.abs(this.vx) < 0.5) {
+                        this.isLanded = true;
+                    }
+                }
+
+                // 边界检查
+                if (this.x < 0 || this.x > canvas.width) {
+                    this.isLanded = true;
+                }
+            }
+
+            draw(ctx) {
+                // 绘制轨迹
+                ctx.beginPath();
+                this.trail.forEach((point, i) => {
+                    ctx.lineTo(point.x, point.y);
+                    ctx.strokeStyle = `rgba(255, 107, 107, ${i / this.trail.length * 0.5})`;
+                    ctx.lineWidth = 3;
+                });
+                ctx.stroke();
+
+                // 绘制圈圈
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.rotation);
+                
+                // 外圈
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ff6b6b';
+                ctx.lineWidth = 4;
+                ctx.stroke();
+                
+                // 内圈
+                ctx.beginPath();
+                ctx.arc(0, 0, this.radius - 8, 0, Math.PI * 2);
+                ctx.strokeStyle = '#ee5a5a';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                
+                // 高光
+                ctx.beginPath();
+                ctx.arc(-5, -5, 5, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.fill();
+                
+                ctx.restore();
+            }
+        }
+
+        class Target {
+            constructor(x, y, prize) {
+                this.x = x;
+                this.y = y;
+                this.prize = prize;
+                this.radius = CONFIG.TARGET_RADIUS;
+                this.bounce = 0;
+                this.bounceSpeed = 0.1;
+                this.caught = false;
+                this.scale = 1;
+            }
+
+            update() {
+                if (this.caught) {
+                    this.scale = Math.max(0, this.scale - 0.05);
+                    return;
+                }
+                
+                // 上下浮动动画
+                this.bounce += this.bounceSpeed;
+                this.y += Math.sin(this.bounce) * 0.5;
+            }
+
+            draw(ctx) {
+                if (this.scale <= 0) return;
+                
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.scale(this.scale, this.scale);
+                
+                // 绘制底座
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.beginPath();
+                ctx.ellipse(0, 25, 20, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // 绘制奖品emoji
+                ctx.font = '40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(this.prize.emoji, 0, 0);
+                
+                // 绘制分数
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 12px Arial';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.strokeText(this.prize.points, 0, -30);
+                ctx.fillText(this.prize.points, 0, -30);
+                
+                ctx.restore();
+            }
+
+            checkCollision(ring) {
+                if (this.caught) return false;
+                
+                const dx = this.x - ring.x;
+                const dy = this.y - ring.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                // 检查圈圈是否套中（圈圈中心进入奖品区域）
+                if (distance < this.radius && ring.vy > 0 && !ring.isLanded) {
+                    // 检查圈圈是否从上方落下
+                    if (ring.y < this.y && ring.vy > 0) {
+                        this.caught = true;
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.vx = (Math.random() - 0.5) * 10;
+                this.vy = (Math.random() - 0.5) * 10;
+                this.life = 1;
+                this.color = color;
+                this.size = Math.random() * 5 + 2;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += 0.2;
+                this.life -= 0.02;
+                this.size *= 0.98;
+            }
+
+            draw(ctx) {
+                ctx.globalAlpha = this.life;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resize();
+                
+                this.rings = [];
+                this.targets = [];
+                this.particles = [];
+                this.score = 0;
+                this.ringsLeft = 10;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.wind = 0;
+                this.windTimer = 0;
+                this.isAiming = false;
+                this.aimStart = null;
+                this.aimCurrent = null;
+                this.paused = false;
+                this.gameOver = false;
+                
+                this.setupEvents();
+                this.initPrizeList();
+                this.generateTargets();
+                
+                // 开始游戏循环
+                this.lastTime = 0;
+                requestAnimationFrame((t) => this.loop(t));
+            }
+
+            resize() {
+                this.canvas.width = this.canvas.offsetWidth;
+                this.canvas.height = this.canvas.offsetHeight;
+            }
+
+            setupEvents() {
+                // 鼠标事件
+                this.canvas.addEventListener('mousedown', (e) => this.startAim(e));
+                this.canvas.addEventListener('mousemove', (e) => this.updateAim(e));
+                this.canvas.addEventListener('mouseup', (e) => this.throw(e));
+                
+                // 触摸事件
+                this.canvas.addEventListener('touchstart', (e) => {
+                    e.preventDefault();
+                    this.startAim(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    this.updateAim(e.touches[0]);
+                });
+                this.canvas.addEventListener('touchend', (e) => {
+                    e.preventDefault();
+                    this.throw(e.changedTouches[0]);
+                });
+                
+                window.addEventListener('resize', () => this.resize());
+                
+                // 绑定按钮事件
+                document.getElementById('startBtn').addEventListener('click', () => this.start());
+                document.getElementById('resetBtn').addEventListener('click', () => this.reset());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.togglePause());
+                document.getElementById('restartBtn').addEventListener('click', () => this.reset());
+            }
+
+            initPrizeList() {
+                const container = document.getElementById('prizes');
+                PRIZES.forEach(prize => {
+                    const span = document.createElement('span');
+                    span.className = 'prize-item';
+                    span.textContent = prize.emoji;
+                    span.title = `${prize.name} (${prize.points}分)`;
+                    span.onclick = () => this.showPrizeInfo(prize);
+                    container.appendChild(span);
+                });
+            }
+
+            showPrizeInfo(prize) {
+                alert(`🎁 ${prize.name}\n💰 分值: ${prize.points}\n📊 稀有度: ${(prize.weight * 100).toFixed(0)}%`);
+            }
+
+            generateTargets() {
+                this.targets = [];
+                const rows = 3;
+                const cols = 6;
+                const spacingX = this.canvas.width / (cols + 1);
+                const spacingY = 80;
+                const startY = this.canvas.height - 200;
+                
+                for (let row = 0; row < rows; row++) {
+                    for (let col = 0; col < cols; col++) {
+                        if (Math.random() > 0.3) { // 70%概率生成奖品
+                            const x = spacingX * (col + 1) + (Math.random() - 0.5) * 30;
+                            const y = startY - row * spacingY + (Math.random() - 0.5) * 20;
+                            
+                            // 根据权重随机选择奖品 - 修复：PRIzes -> PRIZES
+                            const prize = this.weightedRandom(PRIZES);
+                            this.targets.push(new Target(x, y, prize));
+                        }
+                    }
+                }
+            }
+
+            weightedRandom(items) {
+                const totalWeight = items.reduce((sum, item) => sum + item.weight, 0);
+                let random = Math.random() * totalWeight;
+                
+                for (const item of items) {
+                    random -= item.weight;
+                    if (random <= 0) return item;
+                }
+                return items[0];
+            }
+
+            startAim(e) {
+                if (this.paused || this.gameOver || this.ringsLeft <= 0) return;
+                if (this.rings.some(r => r.isFlying && !r.isLanded)) return; // 已有飞行中的圈圈
+                
+                const rect = this.canvas.getBoundingClientRect();
+                this.isAiming = true;
+                this.aimStart = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+                this.aimCurrent = this.aimStart;
+            }
+
+            updateAim(e) {
+                if (!this.isAiming) return;
+                
+                const rect = this.canvas.getBoundingClientRect();
+                this.aimCurrent = {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            throw(e) {
+                if (!this.isAiming) return;
+                
+                const dx = this.aimStart.x - this.aimCurrent.x;
+                const dy = this.aimStart.y - this.aimCurrent.y;
+                
+                // 计算力度（限制最大最小值）
+                let power = Math.sqrt(dx * dx + dy * dy) * 0.15;
+                power = Math.max(CONFIG.MIN_POWER, Math.min(CONFIG.MAX_POWER, power));
+                
+                // 计算角度
+                const angle = Math.atan2(dy, dx);
+                
+                // 创建圈圈
+                const ring = new Ring(100, this.canvas.height - 100);
+                ring.vx = Math.cos(angle) * power;
+                ring.vy = Math.sin(angle) * power;
+                ring.vr = (Math.random() - 0.5) * 0.2;
+                ring.isFlying = true;
+                
+                this.rings.push(ring);
+                this.ringsLeft--;
+                this.updateUI();
+                
+                this.isAiming = false;
+                this.aimStart = null;
+                this.aimCurrent = null;
+                
+                // 检查游戏结束
+                if (this.ringsLeft === 0) {
+                    setTimeout(() => this.checkGameOver(), 3000);
+                }
+            }
+
+            update() {
+                if (this.paused) return;
+                
+                // 更新风向
+                this.windTimer++;
+                if (this.windTimer > CONFIG.WIND_CHANGE_INTERVAL) {
+                    this.wind = (Math.random() - 0.5) * 4;
+                    this.windTimer = 0;
+                }
+                
+                // 更新圈圈
+                this.rings.forEach(ring => {
+                    ring.update(this.wind);
+                    
+                    // 检查碰撞
+                    this.targets.forEach(target => {
+                        if (target.checkCollision(ring)) {
+                            this.catchPrize(target, ring);
+                        }
+                    });
+                });
+                
+                // 更新奖品
+                this.targets.forEach(target => target.update());
+                
+                // 更新粒子
+                this.particles = this.particles.filter(p => {
+                    p.update();
+                    return p.life > 0;
+                });
+                
+                // 清理已落地的圈圈
+                this.rings = this.rings.filter(ring => {
+                    if (ring.isLanded && ring.y > this.canvas.height + 50) {
+                        return false;
+                    }
+                    return true;
+                });
+            }
+
+            catchPrize(target, ring) {
+                // 计算连击
+                this.combo++;
+                if (this.combo > this.maxCombo) this.maxCombo = this.combo;
+                
+                // 计算得分（连击加成）
+                const points = Math.floor(target.prize.points * (1 + this.combo * 0.1));
+                this.score += points;
+                
+                // 创建粒子效果
+                for (let i = 0; i < 20; i++) {
+                    this.particles.push(new Particle(target.x, target.y, '#FFD700'));
+                }
+                
+                // 显示得分动画
+                this.showFloatingText(`+${points}`, target.x, target.y - 50);
+                
+                this.updateUI();
+                
+                // 重置圈圈
+                ring.isLanded = true;
+                ring.vx = 0;
+                ring.vy = 0;
+            }
+
+            showFloatingText(text, x, y) {
+                const el = document.createElement('div');
+                el.textContent = text;
+                el.style.position = 'absolute';
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+                el.style.color = '#FFD700';
+                el.style.fontSize = '24px';
+                el.style.fontWeight = 'bold';
+                el.style.pointerEvents = 'none';
+                el.style.textShadow = '2px 2px 4px rgba(0,0,0,0.5)';
+                el.style.animation = 'floatUp 1s ease-out forwards';
+                el.style.zIndex = '100';
+                
+                document.getElementById('gameContainer').appendChild(el);
+                setTimeout(() => el.remove(), 1000);
+            }
+
+            checkGameOver() {
+                if (this.ringsLeft === 0 && !this.rings.some(r => r.isFlying && !r.isLanded)) {
+                    this.gameOver = true;
+                    document.getElementById('msgTitle').textContent = '🎉 游戏结束！';
+                    document.getElementById('msgText').textContent = 
+                        `最终得分: ${this.score}\n最高连击: ${this.maxCombo}\n剩余圈圈: ${this.ringsLeft}`;
+                    document.getElementById('message').style.display = 'block';
+                }
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // 绘制背景
+                this.drawBackground();
+                
+                // 绘制风向指示器
+                this.drawWindIndicator();
+                
+                // 绘制瞄准线
+                if (this.isAiming && this.aimStart && this.aimCurrent) {
+                    this.drawAimLine();
+                }
+                
+                // 绘制奖品
+                this.targets.forEach(target => target.draw(this.ctx));
+                
+                // 绘制圈圈
+                this.rings.forEach(ring => ring.draw(this.ctx));
+                
+                // 绘制粒子
+                this.particles.forEach(p => p.draw(this.ctx));
+                
+                // 绘制发射区
+                this.drawLauncher();
+            }
+
+            drawBackground() {
+                // 天空渐变
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(0.5, '#E0F6FF');
+                gradient.addColorStop(0.5, '#90EE90');
+                gradient.addColorStop(1, '#228B22');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // 云朵
+                this.ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                for (let i = 0; i < 5; i++) {
+                    const x = (i * 200 + this.windTimer * 0.5) % (this.canvas.width + 100) - 50;
+                    const y = 50 + i * 30;
+                    this.drawCloud(x, y, 30 + i * 10);
+                }
+            }
+
+            drawCloud(x, y, size) {
+                this.ctx.beginPath();
+                this.ctx.arc(x, y, size, 0, Math.PI * 2);
+                this.ctx.arc(x + size * 0.8, y, size * 0.8, 0, Math.PI * 2);
+                this.ctx.arc(x - size * 0.8, y, size * 0.8, 0, Math.PI * 2);
+                this.ctx.fill();
+            }
+
+            drawWindIndicator() {
+                const x = this.canvas.width - 100;
+                const y = 100;
+                const length = Math.abs(this.wind) * 20;
+                
+                this.ctx.save();
+                this.ctx.translate(x, y);
+                
+                // 绘制风向标
+                this.ctx.fillStyle = '#333';
+                this.ctx.font = '16px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText('💨 风速', 0, -20);
+                
+                // 绘制箭头
+                this.ctx.strokeStyle = this.wind > 0 ? '#ff6b6b' : '#4ecdc4';
+                this.ctx.lineWidth = 4;
+                this.ctx.beginPath();
+                this.ctx.moveTo(-length / 2, 0);
+                this.ctx.lineTo(length / 2, 0);
+                this.ctx.stroke();
+                
+                // 箭头头部
+                this.ctx.beginPath();
+                if (this.wind > 0) {
+                    this.ctx.moveTo(length / 2, 0);
+                    this.ctx.lineTo(length / 2 - 10, -5);
+                    this.ctx.lineTo(length / 2 - 10, 5);
+                } else {
+                    this.ctx.moveTo(-length / 2, 0);
+                    this.ctx.lineTo(-length / 2 + 10, -5);
+                    this.ctx.lineTo(-length / 2 + 10, 5);
+                }
+                this.ctx.fillStyle = this.wind > 0 ? '#ff6b6b' : '#4ecdc4';
+                this.ctx.fill();
+                
+                this.ctx.restore();
+            }
+
+            drawAimLine() {
+                const dx = this.aimStart.x - this.aimCurrent.x;
+                const dy = this.aimStart.y - this.aimCurrent.y;
+                const power = Math.min(Math.sqrt(dx * dx + dy * dy) * 0.15, CONFIG.MAX_POWER);
+                const angle = Math.atan2(dy, dx);
+                
+                // 绘制预测轨迹
+                this.ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+                this.ctx.lineWidth = 2;
+                this.ctx.setLineDash([5, 5]);
+                this.ctx.beginPath();
+                
+                let simX = 100;
+                let simY = this.canvas.height - 100;
+                let simVx = Math.cos(angle) * power;
+                let simVy = Math.sin(angle) * power;
+                
+                this.ctx.moveTo(simX, simY);
+                
+                for (let i = 0; i < 30; i++) {
+                    simVy += CONFIG.GRAVITY;
+                    simVx += this.wind * 0.1;
+                    simX += simVx;
+                    simY += simVy;
+                    this.ctx.lineTo(simX, simY);
+                    
+                    if (simY > this.canvas.height - 50) break;
+                }
+                
+                this.ctx.stroke();
+                this.ctx.setLineDash([]);
+                
+                // 绘制力度条
+                const barWidth = 100;
+                const barHeight = 10;
+                const barX = this.aimStart.x - barWidth / 2;
+                const barY = this.aimStart.y - 50;
+                
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+                this.ctx.fillRect(barX, barY, barWidth, barHeight);
+                
+                const powerPercent = power / CONFIG.MAX_POWER;
+                this.ctx.fillStyle = `hsl(${120 - powerPercent * 120}, 100%, 50%)`;
+                this.ctx.fillRect(barX, barY, barWidth * powerPercent, barHeight);
+            }
+
+            drawLauncher() {
+                const x = 100;
+                const y = this.canvas.height - 100;
+                
+                // 发射台
+                this.ctx.fillStyle = '#8B4513';
+                this.ctx.fillRect(x - 30, y, 60, 20);
+                
+                // 剩余圈圈显示
+                this.ctx.fillStyle = '#fff';
+                this.ctx.font = 'bold 20px Arial';
+                this.ctx.textAlign = 'center';
+                this.ctx.fillText(`🎯 x${this.ringsLeft}`, x, y - 20);
+            }
+
+            updateUI() {
+                document.getElementById('score').textContent = this.score;
+                document.getElementById('rings').textContent = this.ringsLeft;
+                document.getElementById('combo').textContent = this.maxCombo;
+            }
+
+            start() {
+                document.getElementById('tutorial').classList.add('hidden');
+                this.reset();
+            }
+
+            reset() {
+                this.rings = [];
+                this.targets = [];
+                this.particles = [];
+                this.score = 0;
+                this.ringsLeft = 10;
+                this.combo = 0;
+                this.maxCombo = 0;
+                this.wind = 0;
+                this.windTimer = 0;
+                this.isAiming = false;
+                this.gameOver = false;
+                this.paused = false;
+                
+                document.getElementById('message').style.display = 'none';
+                this.generateTargets();
+                this.updateUI();
+            }
+
+            togglePause() {
+                this.paused = !this.paused;
+            }
+
+            loop(timestamp) {
+                const deltaTime = timestamp - this.lastTime;
+                this.lastTime = timestamp;
+                
+                this.update();
+                this.draw();
+                
+                requestAnimationFrame((t) => this.loop(t));
+            }
+        }
+
+        // 添加CSS动画
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes floatUp {
+                0% { transform: translateY(0) scale(1); opacity: 1; }
+                100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 启动游戏
+        let game;
+        window.onload = () => {
+            game = new Game();
+        };
+    </script>
+</body>
+</html>
+
